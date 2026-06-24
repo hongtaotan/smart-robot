@@ -1,0 +1,703 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能陪伴桌面机器人 - 毕业设计</title>
+<meta name="description" content="基于 ESP32 的语音交互智能陪伴桌面机器人，支持语音对话、情感表达、智能家居控制。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg-deep: #04080f;
+  --bg-mid: #0a1220;
+  --bg-card: rgba(10, 20, 40, 0.7);
+  --border: rgba(0, 212, 255, 0.12);
+  --blue: #00d4ff;
+  --cyan: #00ffb2;
+  --purple: #7c3aed;
+  --pink: #ff0080;
+  --white: #ffffff;
+  --text: #c8d6e5;
+  --text-dim: #6b8299;
+  --glow-blue: rgba(0, 212, 255, 0.15);
+  --glow-purple: rgba(124, 58, 237, 0.12);
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Noto Sans SC', 'Inter', -apple-system, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+.mono { font-family: 'JetBrains Mono', 'Cascadia Code', monospace; }
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: var(--blue); border-radius: 3px; }
+
+/* ===== NAV ===== */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  backdrop-filter: blur(20px) saturate(1.8);
+  background: rgba(4, 8, 15, 0.75);
+  border-bottom: 1px solid var(--border);
+  padding: 0 40px; height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+nav .logo { font-weight: 800; font-size: 18px; color: var(--white); letter-spacing: -0.5px; }
+nav .logo span { color: var(--blue); }
+nav .links { display: flex; gap: 28px; }
+nav .links a {
+  color: var(--text-dim); text-decoration: none; font-size: 13px; font-weight: 500;
+  transition: color 0.3s; letter-spacing: 0.5px; text-transform: uppercase;
+}
+nav .links a:hover { color: var(--blue); }
+@media (max-width: 768px) {
+  nav { padding: 0 20px; }
+  nav .links { gap: 16px; }
+  nav .links a { font-size: 11px; }
+}
+
+/* ===== HERO ===== */
+.hero {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  position: relative; padding: 100px 40px 80px;
+  background: radial-gradient(ellipse 60% 50% at 70% 40%, var(--glow-blue), transparent),
+              radial-gradient(ellipse 40% 40% at 30% 60%, var(--glow-purple), transparent),
+              var(--bg-deep);
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.hero-content {
+  position: relative; z-index: 2; max-width: 900px;
+  display: flex; flex-direction: column; gap: 24px;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 100px; padding: 6px 18px; font-size: 12px; color: var(--blue);
+  font-weight: 600; letter-spacing: 1px; text-transform: uppercase; width: fit-content;
+}
+.hero-badge .dot { width: 6px; height: 6px; background: var(--cyan); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.hero h1 {
+  font-size: clamp(36px, 6vw, 72px); font-weight: 900; color: var(--white);
+  line-height: 1.1; letter-spacing: -2px;
+}
+.hero h1 .grad {
+  background: linear-gradient(135deg, var(--blue), var(--cyan), var(--purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero p { font-size: 18px; color: var(--text-dim); max-width: 600px; line-height: 1.8; }
+.hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.hero-tags span {
+  padding: 6px 16px; border-radius: 100px; font-size: 12px; font-weight: 600;
+  border: 1px solid; letter-spacing: 0.5px;
+}
+.tag-blue { background: rgba(0,212,255,0.08); border-color: rgba(0,212,255,0.25); color: var(--blue); }
+.tag-cyan { background: rgba(0,255,178,0.08); border-color: rgba(0,255,178,0.25); color: var(--cyan); }
+.tag-purple { background: rgba(124,58,237,0.08); border-color: rgba(124,58,237,0.25); color: var(--purple); }
+.tag-pink { background: rgba(255,0,128,0.08); border-color: rgba(255,0,128,0.25); color: var(--pink); }
+
+/* Hero chip graphic */
+.hero-graphic {
+  position: absolute; right: -40px; top: 50%; transform: translateY(-50%);
+  width: 500px; height: 500px; opacity: 0.15;
+}
+@media (max-width: 1024px) { .hero-graphic { display: none; } }
+
+/* ===== SECTIONS ===== */
+section { padding: 100px 40px; position: relative; }
+.section-header { margin-bottom: 60px; }
+.section-header .label {
+  font-size: 12px; font-weight: 700; color: var(--blue); letter-spacing: 3px;
+  text-transform: uppercase; margin-bottom: 12px; font-family: 'JetBrains Mono', monospace;
+}
+.section-header h2 {
+  font-size: clamp(28px, 4vw, 44px); font-weight: 800; color: var(--white);
+  letter-spacing: -1px; line-height: 1.2;
+}
+.section-header .line {
+  width: 60px; height: 3px; margin-top: 16px;
+  background: linear-gradient(90deg, var(--blue), transparent);
+  border-radius: 2px;
+}
+
+/* ===== KPI CARDS ===== */
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px; max-width: 1200px; margin: 0 auto;
+}
+.kpi-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px 24px; position: relative; overflow: hidden;
+  transition: border-color 0.3s, transform 0.3s;
+}
+.kpi-card:hover { border-color: rgba(0,212,255,0.3); transform: translateY(-4px); }
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  border-radius: 16px 16px 0 0;
+}
+.kpi-card:nth-child(1)::before { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+.kpi-card:nth-child(2)::before { background: linear-gradient(90deg, var(--cyan), var(--blue)); }
+.kpi-card:nth-child(3)::before { background: linear-gradient(90deg, var(--purple), var(--blue)); }
+.kpi-card:nth-child(4)::before { background: linear-gradient(90deg, var(--pink), var(--purple)); }
+.kpi-card .num {
+  font-size: 42px; font-weight: 900; font-family: 'JetBrains Mono', monospace;
+  letter-spacing: -2px; margin-bottom: 4px;
+}
+.kpi-card:nth-child(1) .num { color: var(--blue); }
+.kpi-card:nth-child(2) .num { color: var(--cyan); }
+.kpi-card:nth-child(3) .num { color: var(--purple); }
+.kpi-card:nth-child(4) .num { color: var(--pink); }
+.kpi-card .kpi-label { font-size: 14px; color: var(--text); font-weight: 600; }
+.kpi-card .kpi-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+
+/* ===== ARCHITECTURE ===== */
+.arch-layers { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.arch-layer {
+  display: flex; align-items: center; gap: 20px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 28px; position: relative;
+  transition: border-color 0.3s;
+}
+.arch-layer:hover { border-color: rgba(0,212,255,0.3); }
+.arch-layer .accent {
+  width: 4px; height: 100%; min-height: 50px; border-radius: 2px; flex-shrink: 0;
+}
+.arch-layer .layer-info { flex: 1; }
+.arch-layer .layer-name { font-size: 18px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+.arch-layer .layer-en { font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; margin-bottom: 8px; }
+.arch-layer .layer-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.arch-layer .layer-tags span {
+  padding: 4px 12px; border-radius: 100px; font-size: 11px; font-weight: 600;
+  background: rgba(0,212,255,0.06); border: 1px solid rgba(0,212,255,0.15); color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+}
+.arch-arrow {
+  text-align: center; color: var(--text-dim); font-size: 18px;
+  letter-spacing: 8px; opacity: 0.3;
+}
+
+/* ===== HARDWARE GRID ===== */
+.hw-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px; max-width: 1200px; margin: 0 auto;
+}
+.hw-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px; position: relative; overflow: hidden;
+  transition: border-color 0.3s, transform 0.3s;
+}
+.hw-card:hover { border-color: rgba(0,212,255,0.3); transform: translateY(-3px); }
+.hw-card .hw-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.hw-card .hw-icon {
+  width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center;
+  justify-content: center; font-size: 20px; flex-shrink: 0;
+}
+.hw-card .hw-name { font-size: 17px; font-weight: 700; color: var(--white); }
+.hw-card .hw-chip { font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; }
+.hw-card .hw-specs { list-style: none; }
+.hw-card .hw-specs li {
+  padding: 5px 0; font-size: 13px; color: var(--text-dim); border-bottom: 1px solid rgba(255,255,255,0.03);
+  padding-left: 16px; position: relative;
+}
+.hw-card .hw-specs li::before {
+  content: ''; position: absolute; left: 0; top: 12px; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--blue); opacity: 0.4;
+}
+
+/* ===== FLOW ===== */
+.flow-container { max-width: 1200px; margin: 0 auto; }
+.flow-steps {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+}
+@media (max-width: 900px) { .flow-steps { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 500px) { .flow-steps { grid-template-columns: 1fr; } }
+.flow-step {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 24px 20px; text-align: center;
+  position: relative; transition: border-color 0.3s, transform 0.3s;
+}
+.flow-step:hover { border-color: rgba(0,212,255,0.3); transform: translateY(-3px); }
+.flow-step .step-num {
+  font-size: 32px; font-weight: 900; font-family: 'JetBrains Mono', monospace;
+  opacity: 0.12; color: var(--blue); position: absolute; top: 12px; left: 16px;
+}
+.flow-step .step-title { font-size: 16px; font-weight: 700; color: var(--white); margin-bottom: 8px; margin-top: 8px; }
+.flow-step .step-desc { font-size: 12px; color: var(--text-dim); line-height: 1.6; }
+.flow-note {
+  text-align: center; margin-top: 30px; padding: 16px 24px;
+  background: rgba(0,212,255,0.04); border: 1px solid rgba(0,212,255,0.12);
+  border-radius: 12px; max-width: 600px; margin-left: auto; margin-right: auto;
+}
+.flow-note .note-num { font-size: 28px; font-weight: 900; color: var(--blue); font-family: 'JetBrains Mono', monospace; }
+.flow-note .note-text { font-size: 13px; color: var(--text-dim); margin-top: 4px; }
+
+/* ===== TIMELINE ===== */
+.timeline { max-width: 1000px; margin: 0 auto; position: relative; }
+.timeline::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%;
+  width: 2px; background: linear-gradient(180deg, var(--cyan), var(--blue), var(--purple));
+  opacity: 0.2; transform: translateX(-50%);
+}
+.tl-item {
+  display: flex; align-items: flex-start; gap: 40px; margin-bottom: 40px;
+  position: relative;
+}
+.tl-item:nth-child(even) { flex-direction: row-reverse; }
+.tl-item .tl-content {
+  flex: 1; background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 24px; max-width: 420px;
+}
+.tl-item .tl-dot {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  border: 3px solid; position: relative; z-index: 2; margin-top: 8px;
+  background: var(--bg-deep);
+}
+.tl-item:nth-child(1) .tl-dot { border-color: var(--cyan); }
+.tl-item:nth-child(2) .tl-dot { border-color: var(--blue); }
+.tl-item:nth-child(3) .tl-dot { border-color: var(--purple); }
+.tl-item .tl-phase { font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; margin-bottom: 6px; }
+.tl-item:nth-child(1) .tl-phase { color: var(--cyan); }
+.tl-item:nth-child(2) .tl-phase { color: var(--blue); }
+.tl-item:nth-child(3) .tl-phase { color: var(--purple); }
+.tl-item .tl-title { font-size: 18px; font-weight: 700; color: var(--white); margin-bottom: 8px; }
+.tl-item .tl-desc { font-size: 13px; color: var(--text-dim); }
+@media (max-width: 768px) {
+  .timeline::before { left: 20px; }
+  .tl-item, .tl-item:nth-child(even) { flex-direction: row; gap: 20px; }
+  .tl-item .tl-content { max-width: 100%; }
+}
+
+/* ===== TECH STACK ===== */
+.tech-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px; max-width: 1000px; margin: 0 auto;
+}
+.tech-item {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px; text-align: center;
+  transition: border-color 0.3s, transform 0.3s;
+}
+.tech-item:hover { border-color: rgba(0,212,255,0.3); transform: translateY(-3px); }
+.tech-item .tech-icon { font-size: 28px; margin-bottom: 10px; }
+.tech-item .tech-name { font-size: 15px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+.tech-item .tech-desc { font-size: 12px; color: var(--text-dim); }
+
+/* ===== FOOTER ===== */
+footer {
+  padding: 60px 40px 40px; text-align: center;
+  border-top: 1px solid var(--border); margin-top: 40px;
+}
+footer .ft-name { font-size: 22px; font-weight: 800; color: var(--white); margin-bottom: 8px; }
+footer .ft-sub { font-size: 14px; color: var(--text-dim); margin-bottom: 24px; }
+footer .ft-links { display: flex; justify-content: center; gap: 24px; margin-bottom: 30px; }
+footer .ft-links a {
+  color: var(--text-dim); text-decoration: none; font-size: 13px; transition: color 0.3s;
+}
+footer .ft-links a:hover { color: var(--blue); }
+footer .ft-copy { font-size: 12px; color: var(--text-dim); opacity: 0.5; }
+
+/* ===== Glow Decorations ===== */
+.glow-orb {
+  position: absolute; border-radius: 50%; pointer-events: none; z-index: 0;
+}
+.glow-orb.blue { background: radial-gradient(circle, rgba(0,212,255,0.1), transparent 70%); }
+.glow-orb.purple { background: radial-gradient(circle, rgba(124,58,237,0.08), transparent 70%); }
+
+/* ===== Scroll Animation ===== */
+.reveal {
+  opacity: 0; transform: translateY(30px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Smart<span>Robot</span></div>
+  <div class="links">
+    <a href="#home">Home</a>
+    <a href="#specs">Specs</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#hardware">Hardware</a>
+    <a href="#flow">Pipeline</a>
+    <a href="#roadmap">Roadmap</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="glow-orb blue" style="width:600px;height:600px;top:-100px;right:-100px;"></div>
+  <div class="glow-orb purple" style="width:400px;height:400px;bottom:0;left:-50px;"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span> Graduation Project 2026</div>
+    <h1>智能陪伴<br><span class="grad">桌面机器人</span></h1>
+    <p>基于 ESP32 的语音交互智能硬件，集成语音识别、情感表达、OLED 显示与灯光联动，打造低成本多模态陪伴体验。</p>
+    <div class="hero-tags">
+      <span class="tag-blue">ESP32</span>
+      <span class="tag-cyan">FreeRTOS</span>
+      <span class="tag-purple">Voice AI</span>
+      <span class="tag-pink">IoT</span>
+      <span class="tag-blue">MQTT</span>
+      <span class="tag-cyan">Open Source</span>
+    </div>
+  </div>
+  <!-- Abstract chip SVG -->
+  <svg class="hero-graphic" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="250" cy="250" r="200" stroke="#00d4ff" stroke-width="0.5" opacity="0.15" stroke-dasharray="8,12"/>
+    <circle cx="250" cy="250" r="170" stroke="#7c3aed" stroke-width="0.4" opacity="0.12" stroke-dasharray="4,8"/>
+    <circle cx="250" cy="250" r="140" stroke="#00ffb2" stroke-width="0.4" opacity="0.1" stroke-dasharray="6,10"/>
+    <rect x="170" y="170" width="160" height="160" rx="10" stroke="#00d4ff" stroke-width="1.5" opacity="0.3" fill="rgba(0,212,255,0.03)"/>
+    <rect x="195" y="195" width="110" height="110" rx="6" stroke="#1a3a5c" stroke-width="0.5" fill="rgba(10,18,32,0.5)"/>
+    <text x="250" y="245" text-anchor="middle" fill="#00d4ff" font-family="JetBrains Mono, monospace" font-size="16" font-weight="bold" opacity="0.6">ESP32</text>
+    <text x="250" y="270" text-anchor="middle" fill="#6b8299" font-family="JetBrains Mono, monospace" font-size="10" opacity="0.4">WROOM-32</text>
+    <!-- Pins -->
+    <g stroke="#00d4ff" stroke-width="1" opacity="0.2">
+      <line x1="200" y1="170" x2="200" y2="130"/><line x1="230" y1="170" x2="230" y2="130"/>
+      <line x1="260" y1="170" x2="260" y2="130"/><line x1="290" y1="170" x2="290" y2="130"/>
+      <line x1="200" y1="330" x2="200" y2="370"/><line x1="230" y1="330" x2="230" y2="370"/>
+      <line x1="260" y1="330" x2="260" y2="370"/><line x1="290" y1="330" x2="290" y2="370"/>
+      <line x1="170" y1="210" x2="130" y2="210"/><line x1="170" y1="250" x2="130" y2="250"/>
+      <line x1="170" y1="290" x2="130" y2="290"/>
+      <line x1="330" y1="210" x2="370" y2="210"/><line x1="330" y1="250" x2="370" y2="250"/>
+      <line x1="330" y1="290" x2="370" y2="290"/>
+    </g>
+    <!-- Pin dots -->
+    <g fill="#00d4ff" opacity="0.25">
+      <circle cx="200" cy="125" r="3"/><circle cx="260" cy="125" r="3"/><circle cx="200" cy="375" r="3"/><circle cx="260" cy="375" r="3"/>
+    </g>
+  </svg>
+</section>
+
+<!-- SPECS -->
+<section id="specs" style="background: radial-gradient(ellipse 50% 40% at 50% 50%, var(--glow-blue), transparent), var(--bg-deep);">
+  <div class="section-header reveal">
+    <div class="label">// Key Metrics</div>
+    <h2>核心性能指标</h2>
+    <div class="line"></div>
+  </div>
+  <div class="kpi-grid reveal">
+    <div class="kpi-card">
+      <div class="num">95.2%</div>
+      <div class="kpi-label">语音识别准确率</div>
+      <div class="kpi-sub">安静环境 | 嘈杂环境 88.6%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="num">97.8%</div>
+      <div class="kpi-label">唤醒词召回率</div>
+      <div class="kpi-sub">1m 内有效 | 3m 外 91.3%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="num">&lt;800ms</div>
+      <div class="kpi-label">端到端延迟</div>
+      <div class="kpi-sub">均值 720ms | P99 &lt; 1200ms</div>
+    </div>
+    <div class="kpi-card">
+      <div class="num">6.5h</div>
+      <div class="kpi-label">续航时间</div>
+      <div class="kpi-sub">2000mAh 电池连续使用</div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="section-header reveal">
+    <div class="label">// System Architecture</div>
+    <h2>四层系统架构</h2>
+    <div class="line"></div>
+  </div>
+  <div class="arch-layers reveal">
+    <div class="arch-layer">
+      <div class="accent" style="background: linear-gradient(180deg, #00ffb2, transparent);"></div>
+      <div class="layer-info">
+        <div class="layer-name">用户交互层</div>
+        <div class="layer-en">USER INTERACTION LAYER</div>
+        <div class="layer-tags">
+          <span>语音输入</span><span>按键操控</span><span>APP远程</span><span>传感器</span>
+        </div>
+      </div>
+    </div>
+    <div class="arch-arrow">|  |  |</div>
+    <div class="arch-layer">
+      <div class="accent" style="background: linear-gradient(180deg, #00d4ff, transparent);"></div>
+      <div class="layer-info">
+        <div class="layer-name">应用服务层</div>
+        <div class="layer-en">APPLICATION SERVICE LAYER</div>
+        <div class="layer-tags">
+          <span>唤醒词检测</span><span>ASR</span><span>NLP</span><span>TTS</span><span>对话管理</span>
+        </div>
+      </div>
+    </div>
+    <div class="arch-arrow">|  |  |</div>
+    <div class="arch-layer">
+      <div class="accent" style="background: linear-gradient(180deg, #7c3aed, transparent);"></div>
+      <div class="layer-info">
+        <div class="layer-name">平台支撑层</div>
+        <div class="layer-en">PLATFORM SUPPORT LAYER</div>
+        <div class="layer-tags">
+          <span>FreeRTOS</span><span>MQTT</span><span>Wi-Fi</span><span>OTA</span><span>LittleFS</span>
+        </div>
+      </div>
+    </div>
+    <div class="arch-arrow">|  |  |</div>
+    <div class="arch-layer">
+      <div class="accent" style="background: linear-gradient(180deg, #ff0080, transparent);"></div>
+      <div class="layer-info">
+        <div class="layer-name">硬件驱动层</div>
+        <div class="layer-en">HARDWARE DRIVER LAYER</div>
+        <div class="layer-tags">
+          <span>I2S音频</span><span>I2C/SPI</span><span>PWM</span><span>GPIO</span><span>ADC</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HARDWARE -->
+<section id="hardware" style="background: radial-gradient(ellipse 40% 40% at 70% 50%, var(--glow-purple), transparent), var(--bg-deep);">
+  <div class="section-header reveal">
+    <div class="label">// Hardware Modules</div>
+    <h2>核心硬件模块</h2>
+    <div class="line"></div>
+  </div>
+  <div class="hw-grid reveal">
+    <div class="hw-card">
+      <div class="hw-top">
+        <div class="hw-icon" style="background:rgba(0,212,255,0.1);color:var(--blue);">&#9881;</div>
+        <div><div class="hw-name">ESP32-WROOM-32</div><div class="hw-chip">Main Controller</div></div>
+      </div>
+      <ul class="hw-specs">
+        <li>双核 Xtensa LX6 @ 240MHz</li>
+        <li>520KB SRAM + 4MB Flash</li>
+        <li>Wi-Fi 802.11 b/g/n + BLE 4.2</li>
+        <li>系统主控，运行 FreeRTOS</li>
+      </ul>
+    </div>
+    <div class="hw-card">
+      <div class="hw-top">
+        <div class="hw-icon" style="background:rgba(0,255,178,0.1);color:var(--cyan);">&#127908;</div>
+        <div><div class="hw-name">INMP441</div><div class="hw-chip">Digital Microphone</div></div>
+      </div>
+      <ul class="hw-specs">
+        <li>I2S 数字输出，61dB SNR</li>
+        <li>采样率最高 44.1kHz</li>
+        <li>灵敏度 -26dBFS</li>
+        <li>高质量语音采集</li>
+      </ul>
+    </div>
+    <div class="hw-card">
+      <div class="hw-top">
+        <div class="hw-icon" style="background:rgba(124,58,237,0.1);color:var(--purple);">&#128266;</div>
+        <div><div class="hw-name">MAX98357A</div><div class="hw-chip">Audio Amplifier</div></div>
+      </div>
+      <ul class="hw-specs">
+        <li>I2S 直连，无需 DAC</li>
+        <li>3W 输出功率</li>
+        <li>AB/D 类可切换</li>
+        <li>驱动扬声器播放语音</li>
+      </ul>
+    </div>
+    <div class="hw-card">
+      <div class="hw-top">
+        <div class="hw-icon" style="background:rgba(255,0,128,0.1);color:var(--pink);">&#128187;</div>
+        <div><div class="hw-name">SSD1306 OLED</div><div class="hw-chip">Display Module</div></div>
+      </div>
+      <ul class="hw-specs">
+        <li>128x64 像素，0.96寸</li>
+        <li>I2C 接口，低功耗</li>
+        <li>显示表情 / 状态 / 文字</li>
+      </ul>
+    </div>
+    <div class="hw-card">
+      <div class="hw-top">
+        <div class="hw-icon" style="background:rgba(0,212,255,0.1);color:var(--blue);">&#9881;</div>
+        <div><div class="hw-name">SG90 舵机</div><div class="hw-chip">Servo Motor</div></div>
+      </div>
+      <ul class="hw-specs">
+        <li>扭矩 1.8kg.cm</li>
+        <li>PWM 控制，180度旋转</li>
+        <li>机器人头部左右转动</li>
+      </ul>
+    </div>
+    <div class="hw-card">
+      <div class="hw-top">
+        <div class="hw-icon" style="background:rgba(0,255,178,0.1);color:var(--cyan);">&#10024;</div>
+        <div><div class="hw-name">WS2812B RGB</div><div class="hw-chip">LED Ring</div></div>
+      </div>
+      <ul class="hw-specs">
+        <li>16颗 LED 灯环</li>
+        <li>256级亮度可调</li>
+        <li>状态指示 + 氛围灯光</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- VOICE FLOW -->
+<section id="flow">
+  <div class="section-header reveal">
+    <div class="label">// Voice Pipeline</div>
+    <h2>语音交互流程</h2>
+    <div class="line"></div>
+  </div>
+  <div class="flow-container reveal">
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-num">01</div>
+        <div class="step-title">唤醒检测</div>
+        <div class="step-desc">ESP-SR 本地运行<br>功耗 &lt; 50mW</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">02</div>
+        <div class="step-title">VAD 检测</div>
+        <div class="step-desc">端点检测<br>自动判断说话开始/结束</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">03</div>
+        <div class="step-title">音频采集</div>
+        <div class="step-desc">I2S 16kHz/16bit<br>环形缓冲区</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">04</div>
+        <div class="step-title">云端 ASR</div>
+        <div class="step-desc">WebSocket 流式上传<br>边录边识别</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">05</div>
+        <div class="step-title">NLP 处理</div>
+        <div class="step-desc">意图识别 + 槽位提取<br>对话状态管理</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">06</div>
+        <div class="step-title">回复生成</div>
+        <div class="step-desc">规则模板 / LLM<br>生成回复文本</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">07</div>
+        <div class="step-title">TTS 合成</div>
+        <div class="step-desc">云端合成<br>流式下载播放</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">08</div>
+        <div class="step-title">多模态表达</div>
+        <div class="step-desc">OLED 表情 + 舵机动作<br>+ 灯光效果联动</div>
+      </div>
+    </div>
+    <div class="flow-note">
+      <div class="note-num">&lt; 800ms</div>
+      <div class="note-text">全链路端到端延迟</div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section style="background: radial-gradient(ellipse 40% 40% at 30% 50%, var(--glow-blue), transparent), var(--bg-deep);">
+  <div class="section-header reveal">
+    <div class="label">// Tech Stack</div>
+    <h2>技术栈</h2>
+    <div class="line"></div>
+  </div>
+  <div class="tech-grid reveal">
+    <div class="tech-item"><div class="tech-icon">&#9881;</div><div class="tech-name">ESP-IDF v5.x</div><div class="tech-desc">底层驱动框架</div></div>
+    <div class="tech-item"><div class="tech-icon">&#9889;</div><div class="tech-name">FreeRTOS</div><div class="tech-desc">实时多任务调度</div></div>
+    <div class="tech-item"><div class="tech-icon">&#128246;</div><div class="tech-name">MQTT</div><div class="tech-desc">EMQX 消息队列</div></div>
+    <div class="tech-item"><div class="tech-icon">&#127760;</div><div class="tech-name">WebSocket</div><div class="tech-desc">流式音频传输</div></div>
+    <div class="tech-item"><div class="tech-icon">&#128196;</div><div class="tech-name">cJSON</div><div class="tech-desc">轻量 JSON 解析</div></div>
+    <div class="tech-item"><div class="tech-icon">&#128190;</div><div class="tech-name">LittleFS</div><div class="tech-desc">配置与缓存存储</div></div>
+    <div class="tech-item"><div class="tech-icon">&#128225;</div><div class="tech-name">mDNS</div><div class="tech-desc">局域网设备发现</div></div>
+    <div class="tech-item"><div class="tech-icon">&#128736;</div><div class="tech-name">OTA</div><div class="tech-desc">远程固件升级</div></div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="roadmap">
+  <div class="section-header reveal">
+    <div class="label">// Future Roadmap</div>
+    <h2>未来展望</h2>
+    <div class="line"></div>
+  </div>
+  <div class="timeline reveal">
+    <div class="tl-item">
+      <div class="tl-content">
+        <div class="tl-phase">PHASE 1 - 3 MONTHS</div>
+        <div class="tl-title">接入大语言模型</div>
+        <div class="tl-desc">完善对话能力，接入 LLM 实现更自然的多轮对话，提升情感回应质量。</div>
+      </div>
+      <div class="tl-dot"></div>
+      <div style="flex:1;"></div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-content">
+        <div class="tl-phase">PHASE 2 - 6 MONTHS</div>
+        <div class="tl-title">视觉感知模块</div>
+        <div class="tl-desc">增加摄像头模块，实现人脸追踪与识别，多模态感知融合。</div>
+      </div>
+      <div class="tl-dot"></div>
+      <div style="flex:1;"></div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-content">
+        <div class="tl-phase">PHASE 3 - 12 MONTHS</div>
+        <div class="tl-title">产品化落地</div>
+        <div class="tl-desc">开发配套 APP，支持多机协同，完成工业设计优化，推向市场。</div>
+      </div>
+      <div class="tl-dot"></div>
+      <div style="flex:1;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ft-name">智能陪伴桌面机器人</div>
+  <div class="ft-sub">毕业设计答辩 | 2026</div>
+  <div class="ft-links">
+    <a href="#home">Home</a>
+    <a href="#specs">Specs</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#hardware">Hardware</a>
+    <a href="#flow">Pipeline</a>
+    <a href="#roadmap">Roadmap</a>
+  </div>
+  <div class="ft-copy">&copy; 2026 Smart Robot Project. All rights reserved.</div>
+</footer>
+
+<script>
+// Scroll reveal animation
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => observer.observe(el));
+
+// Smooth nav background
+window.addEventListener('scroll', () => {
+  const nav = document.querySelector('nav');
+  if (window.scrollY > 50) {
+    nav.style.background = 'rgba(4, 8, 15, 0.92)';
+  } else {
+    nav.style.background = 'rgba(4, 8, 15, 0.75)';
+  }
+});
+</script>
+
+</body>
+</html>
